@@ -5,3 +5,8 @@ __pycache__/
 *.app/
 .env*
 *.log
+
+# Personal backups and runtime data must never enter a public release.
+backups/
+gemini-usage.json
+usage.json

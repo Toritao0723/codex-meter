@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Gemini → Codex Meter",
+  "version": "1.0.0",
+  "description": "Sync only Gemini Usage percentages to your local Codex Meter. No chats, cookies or credentials.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsmZREOvgKD+hmom0MUoW5TOVuu7UEQdrMiQ8YVC6Ab+RfCUQnuBIzY6Yfe5j+ahCxM45IeDVRWaHvbwBCfjSt6+brzYXNOsrPnww0QeGI5SiXhcZoCxSDCKPZbw3AqySF183aXtzBR54hToAwhiOuKfc8EeKFYbELSomZe78PtbkG5flwAqIGNu2IKEVvTlX6qrpdzKkACArF4lu/Y9uj4CzEmPuJ3pzK1idw0PoYVhms0I9cxqtVPgVUKWBitIxQ6z2k9HPdg6ol/rY9djyjSAjNZJu73vjraJlA0dag6N4I9aBNowlyLFs6KtNDFMyWlA04uM3A5PPc8UmDrYrSwIDAQAB",
+  "permissions": [
+    "nativeMessaging",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://gemini.google.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://gemini.google.com/usage*",
+        "https://gemini.google.com/u/0/usage*"
+      ],
+      "js": [
+        "quota-parser.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "Open Gemini Usage / 同步 Gemini 额度"
+  }
+}

@@ -11,3 +11,8 @@ context.window.meter.update({...data,language:'en'});assert.equal(el('remainingL
 for(const mode of [{mini:true},{mini:true,minimized:true},{}]){context.window.meter.update({...data,...mode,language:'en'});assert.equal(el('resetLabel').textContent,'Resets in');}
 el('languageBtn').events.click();assert(sent.some(m=>m.type==='language'&&m.value==='zh'));
 context.window.meter.update(data);assert.equal(el('petTitle').textContent,'小螃蟹在打电脑');console.log('PASS: Chinese/English toggle, native preference messages, all modes, labels and original task titles');
+
+context.window.meter.update({provider:'gemini',language:'en',windows:[],live:false,activity:{state:'idle'}});
+assert.equal(el('left').textContent,'--');assert(el('miniLive').innerHTML.includes('Disconnected'));
+context.window.meter.update({provider:'gemini',language:'zh',windows:[{known:true,label:'当前用量',percentUsed:3}],live:true,liveAt:Date.now(),activity:{state:'idle'}});
+assert.equal(el('left').textContent,97);assert(el('miniLive').innerHTML.includes('实时'));

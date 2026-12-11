@@ -6,10 +6,12 @@ vm.runInNewContext(fs.readFileSync(__dirname+'/ui/provider-switch.js','utf8'),{w
 const click=()=>buttons[0].events.click({stopPropagation(){}});
 window.updateProviderSwitch({provider:'codex',providers:['codex']});
 assert.equal(buttons[0].textContent,'Codex');assert.equal(buttons[0].disabled,true);click();assert.equal(sent.length,0);
-window.updateProviderSwitch({provider:'codex',providers:['codex','claude']});
-assert.equal(buttons[0].disabled,false);assert.equal(buttons[0].attrs['aria-label'],'切换到 Claude');click();assert.equal(sent.at(-1).value,'claude');
-window.updateProviderSwitch({provider:'claude',providers:['codex','claude'],lang:'en'});
-assert.equal(buttons[1].attrs['aria-label'],'Switch to Codex');assert.equal(sticker.textContent,'CLAUDE');click();assert.equal(sent.at(-1).value,'codex');
-window.updateProviderSwitch({provider:'claude',providers:['claude']});
-assert.equal(buttons[0].textContent,'Claude');assert.equal(buttons[0].disabled,true);assert.equal(document.title,'Claude Meter');
+window.updateProviderSwitch({provider:'codex',providers:['codex','gemini']});
+assert.equal(buttons[0].disabled,false);assert.equal(buttons[0].attrs['aria-label'],'切换到 Gemini');click();assert.equal(sent.at(-1).value,'gemini');
+window.updateProviderSwitch({provider:'gemini',providers:['codex','gemini'],lang:'en'});
+assert.equal(buttons[1].attrs['aria-label'],'Switch to Codex');assert.equal(sticker.textContent,'GEMINI');click();assert.equal(sent.at(-1).value,'codex');
+window.updateProviderSwitch({provider:'gemini',providers:['gemini']});
+assert.equal(buttons[0].textContent,'Gemini');assert.equal(buttons[0].disabled,true);assert.equal(document.title,'Gemini Meter');
 console.log('PASS: single-source label, two-source switch, correct target, language, return to one source');
+
+window.updateProviderSwitch({provider:'codex',providers:['codex','claude','gemini']});click();assert.equal(sent.at(-1).value,'gemini');

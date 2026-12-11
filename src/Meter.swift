@@ -76,6 +76,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         get { prefs.bool(forKey: "minimized") }
         set { prefs.set(newValue, forKey: "minimized"); push() }
     }
+    var enabledProviders: [String] {
+        let stored = prefs.stringArray(forKey: "enabledProviders")
+        let defaults = FileManager.default.fileExists(atPath: NSHomeDirectory() + "/Library/Application Support/Codex Meter/gemini-usage.json") ? ["codex", "gemini"] : ["codex"]
+        let enabled = (stored ?? defaults).filter { ["codex", "gemini"].contains($0) }
+        return enabled.isEmpty ? ["codex"] : enabled
+    }
     var notifications: Bool { prefs.object(forKey: "notifications") == nil || prefs.bool(forKey: "notifications") }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -98,7 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let resources = Bundle.main.resourceURL!.appendingPathComponent("ui")
         web.loadFileURL(resources.appendingPathComponent("index.html"), allowingReadAccessTo: resources)
         companion = SharedCompanion(provider: "codex")
-        companion.onCommand = { [weak self] body in self?.handleMessage(body, forwarded: true) }
+        companion.selected = prefs.string(forKey: "selectedProvider") ?? enabledProviders[0]
         push()
         UNUserNotificationCenter.current().delegate = self
         if notifications { requestNotifications() }
@@ -160,6 +166,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         process.standardError = FileHandle.nullDevice
         var environment = ProcessInfo.processInfo.environment
         environment["PYTHONDONTWRITEBYTECODE"] = "1"
+        environment["CODEX_METER_PROVIDERS"] = enabledProviders.joined(separator: ",")
         process.environment = environment
         do { try process.run() } catch { lastPayload["liveProblem"] = "无法启动本地监控"; push(); return }
         helper = process; input = inp; output = out
@@ -173,7 +180,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                     let line = Data(buffer[..<end])
                     buffer.removeSubrange(...end)
                     guard let value = try? JSONSerialization.jsonObject(with: line) as? [String: Any] else { continue }
-                    DispatchQueue.main.async { self?.receive(value) }
+                    DispatchQueue.main.async {
+                        guard self?.helper === process else { return }
+                        self?.receive(value)
+                    }
                 }
             }
         }
@@ -215,7 +225,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         payload["activity"] = ["state": activityState]
         payload["sceneOffset"] = sceneOffset
         guard let companion else { return }
-        let frame = companion.tick(payload)
+        let gemini = payload.removeValue(forKey: "gemini") as? [String: Any] ?? [:]
+        let frame = companion.tick(payload, localPayloads: ["gemini": gemini], enabledProviders: enabledProviders)
         if !frame.ownsWindow { panel.orderOut(nil); return }
         if !panel.isVisible { panel.orderFrontRegardless() }
         payload = frame.payload
@@ -268,14 +279,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     }
     func handleMessage(_ body: [String: Any], forwarded: Bool = false) {
         guard let type = body["type"] as? String else { return }
-        if !forwarded, companion?.selected != "codex", ["sync", "openTask"].contains(type) {
-            companion?.sendCommand(body); return
-        }
+        if companion?.selected == "gemini", type == "openTask" { return }
         switch type {
         case "provider":
-            if let value = body["value"] as? String, ["codex", "claude"].contains(value) { companion?.selected = value; push() }
+            if let value = body["value"] as? String, enabledProviders.contains(value) { companion?.selected = value; prefs.set(value, forKey: "selectedProvider"); push() }
         case "nodrag": web.dragAllowed = false
-        case "sync": refreshLocal()
+        case "sync":
+            if companion?.selected == "gemini", let url = URL(string: "https://gemini.google.com/usage") { NSWorkspace.shared.open(url) }
+            refreshLocal()
         case "language": language = body["value"] as? String ?? "zh"
         case "mini":
             prefs.set(false, forKey: "minimized")
@@ -302,6 +313,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     func item(_ title: String, _ action: Selector) -> NSMenuItem { let i = NSMenuItem(title: title, action: action, keyEquivalent: ""); i.target = self; return i }
     func showMenu(_ event: NSEvent) {
         let menu = NSMenu()
+        let services = NSMenuItem(title: language == "en" ? "Services" : "显示服务", action: nil, keyEquivalent: "")
+        let choices = NSMenu()
+        for (title, key) in [("Codex", "codex"), ("Gemini App", "gemini")] {
+            let choice = item(title, #selector(toggleProvider(_:)))
+            choice.representedObject = key
+            choice.state = enabledProviders.contains(key) ? .on : .off
+            choice.isEnabled = enabledProviders.count > 1 || !enabledProviders.contains(key)
+            choices.addItem(choice)
+        }
+        services.submenu = choices
+        menu.addItem(services)
+        menu.addItem(item(language == "en" ? "Gemini setup guide…" : "Gemini 配置指南…", #selector(openGeminiGuide)))
+        menu.addItem(.separator())
         menu.addItem(item("立即刷新额度", #selector(refreshNow)))
         let notify = item("任务完成与额度通知", #selector(toggleNotifications)); notify.state = notifications ? .on : .off; menu.addItem(notify)
         menu.addItem(item("测试提醒", #selector(testNotification)))
@@ -315,8 +339,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         menu.addItem(item("退出 Codex Meter", #selector(quit)))
         NSMenu.popUpContextMenu(menu, with: event, for: web)
     }
+    @objc func toggleProvider(_ item: NSMenuItem) {
+        guard let key = item.representedObject as? String else { return }
+        var enabled = enabledProviders
+        if enabled.contains(key) { if enabled.count > 1 { enabled.removeAll { $0 == key } } }
+        else { enabled.append(key) }
+        prefs.set(enabled, forKey: "enabledProviders")
+        try? input?.fileHandleForWriting.close()
+        helper?.terminate(); helper = nil
+        lastPayload = [:]; taskNav = [:]; activityState = "idle"
+        activeCelebration = nil; celebrations.removeAll()
+        startHelper(); push()
+    }
+    @objc func openGeminiGuide() {
+        if let url = URL(string: "https://github.com/Toritao0723/codex-meter/blob/main/GEMINI-SETUP.md") { NSWorkspace.shared.open(url) }
+    }
     @objc func refreshNow() {
-        companion?.sendCommand(["type": "sync"]); refreshLocal()
+        refreshLocal()
     }
     func refreshLocal() {
         startHelper()

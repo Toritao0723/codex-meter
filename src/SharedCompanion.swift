@@ -1,4 +1,4 @@
-// Shared local window coordination for Tori's Codex / Claude Meter.
+// Shared local window coordination for Tori's Codex / Gemini Meter.
 // No credentials or conversation contents are exchanged. Files are user-private.
 import Foundation
 import Darwin
@@ -15,16 +15,14 @@ final class SharedCompanion {
     private var lockFD: Int32 = -1
     private(set) var ownsWindow = false
     var selected: String
-    var onCommand: (([String: Any]) -> Void)?
     private let processID = ProcessInfo.processInfo.processIdentifier
     private let session = UUID().uuidString
-    private var lastCommand = ""
 
     init(provider: String, directory: URL? = nil) {
         self.provider = provider
         self.selected = provider
         self.directory = directory ?? FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/Tori Meter/companion-v1", isDirectory: true)
+            .appendingPathComponent("Library/Application Support/Tori Meter/companion-v2", isDirectory: true)
         try? FileManager.default.createDirectory(at: self.directory, withIntermediateDirectories: true,
             attributes: [.posixPermissions: 0o700])
         lockFD = Darwin.open(self.directory.appendingPathComponent("window.lock").path, O_CREAT | O_RDWR, 0o600)
@@ -44,37 +42,21 @@ final class SharedCompanion {
         return value
     }
 
-    func tick(_ ownPayload: [String: Any], now: TimeInterval = Date().timeIntervalSince1970) -> CompanionFrame {
+    func tick(_ ownPayload: [String: Any], localPayloads: [String: [String: Any]] = [:], enabledProviders: [String] = ["codex", "gemini"], now: TimeInterval = Date().timeIntervalSince1970) -> CompanionFrame {
         write(["provider": provider, "pid": processID, "session": session, "at": now, "payload": ownPayload], name: provider + ".json")
         if !ownsWindow && lockFD >= 0 { ownsWindow = flock(lockFD, LOCK_EX | LOCK_NB) == 0 }
         // If local coordination is unavailable, retain a usable standalone window.
         if lockFD < 0 { ownsWindow = true }
         var values: [String: [String: Any]] = [provider: ownPayload]
-        for peer in ["codex", "claude"] where peer != provider {
-            guard let value = read(peer + ".json"), value["provider"] as? String == peer,
-                  let at = value["at"] as? Double, now - at >= -1, now - at < 8,
-                  let pid = value["pid"] as? Int32, kill(pid, 0) == 0,
-                  let payload = value["payload"] as? [String: Any] else { continue }
-            values[peer] = payload
-        }
-        let providers = ["codex", "claude"].filter { values[$0] != nil }
-        if values[selected] == nil { selected = provider }
-        if let command = read(provider + "-command.json"), let id = command["commandId"] as? String,
-           id != lastCommand, let at = command["at"] as? Double, abs(now - at) < 10,
-           let body = command["body"] as? [String: Any], ["sync", "openTask"].contains(body["type"] as? String ?? "") {
-            lastCommand = id
-            onCommand?(body)
-        }
+        // Gemini is queried by this app; never read Claude's snapshots or commands.
+        if let gemini = localPayloads["gemini"] { values["gemini"] = gemini }
+        let configured = ["codex", "gemini"].filter { enabledProviders.contains($0) && values[$0] != nil }
+        let providers = configured.isEmpty ? [provider] : configured
+        if !providers.contains(selected) { selected = providers[0] }
         var payload = values[selected] ?? ownPayload
         payload["provider"] = selected
         payload["providers"] = providers
         return CompanionFrame(ownsWindow: ownsWindow, payload: payload, providers: providers)
-    }
-
-    func sendCommand(_ body: [String: Any]) {
-        guard ["codex", "claude"].contains(selected), selected != provider,
-              ["sync", "openTask"].contains(body["type"] as? String ?? "") else { return }
-        write(["commandId": UUID().uuidString, "at": Date().timeIntervalSince1970, "body": body], name: selected + "-command.json")
     }
 
     func stop() {

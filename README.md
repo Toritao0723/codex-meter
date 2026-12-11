@@ -1,42 +1,62 @@
-# Codex Meter 🦀
+# Codex + Gemini Meter
 
-A little macOS desktop companion for Codex: see your remaining account quota, follow local tasks, and keep a pixel crab beside your work.
+A floating macOS pixel companion for **Codex**, **Gemini App**, or both. Choose your services, see remaining quota and reset times, and keep the crab on your desktop.
 
-Built by [Tori Tao](https://toritao.com/#ai-apps) with Codex and Claude. Seven pixel scenes share a character-landscape style powered by [Tori Patterns](https://patterns.toritao.com/#/photo).
-
-**Latest: Codex Meter v1.6.0 / build 14 · macOS 13+ · Apple Silicon.**
-
-[Download Codex Meter](https://github.com/Toritao0723/codex-meter/raw/refs/heads/main/downloads/v1.6.0/Codex-Meter-macOS-arm64.zip) · [Installation and usage notes](src/README.md) · [Tori's portfolio](https://toritao.com/)
-
-Looking for the Claude version? Visit [Claude Meter](https://github.com/Toritao0723/claude-meter).
+**[Download v1.7.0 for Apple Silicon](downloads/v1.7.0/Codex-Gemini-Meter-macOS-arm64.zip)** · **[中文 / English setup](GEMINI-SETUP.md)** · [SHA-256](downloads/v1.7.0/SHA256SUMS.txt)
 
 ![Seven scenes, one companion](scene-overview.png)
 
-## v1.6.0: sync repair + one shared floating companion
+## Choose what you use
 
-- Fixes stale quota after ChatGPT moved its bundled Codex CLI. Discovers both old and new application layouts on every refresh, retries lost connections, and refreshes after Mac wake.
-- **Codex alone:** one compact companion, without a Claude slot.
-- **Claude alone:** one compact companion, without a Codex slot.
-- **Both meters running:** one floating window. Click **Codex ⇄ / Claude ⇄** beside the percentage to switch quota, tasks and animation together. The two quotas are never added together.
-- Closing either meter leaves the other working; the visible window is handed over automatically. Both processes continue their own monitoring and notifications while sharing one window.
-- Requires **Codex Meter 1.6.0+ and Claude Meter 1.7.0+** for shared-window mode. Older copies do not coordinate; update both. This does not install or launch the other meter automatically.
+Right-click the meter → **显示服务 / Services**:
 
-[Download v1.6.0](downloads/v1.6.0/Codex-Meter-macOS-arm64.zip) · [SHA-256](downloads/v1.6.0/SHA256SUMS.txt) · [Buildable source](src/) · [Claude 1.7.0](https://github.com/Toritao0723/claude-meter)
+| Selection | What you need | What the meter shows |
+| --- | --- | --- |
+| Codex only (default) | Your own signed-in Codex desktop app or supported bundled CLI | Live account quota, resets and local task activity |
+| Gemini App only | Your own signed-in Gemini Pro/Ultra Usage page + optional Chrome bridge | Current and weekly Gemini App allowance |
+| Both | Both configurations above | Click **Codex ⇄ / Gemini ⇄** to switch; quotas are never added together |
 
-只开一个时没有第二款的空位；两款都打开时只保留一个浮窗，点额度旁的名称切换，数字与任务状态一起改变。退出一款后，另一款继续显示。请同时更新两个 Meter。
+At least one service stays enabled. Turning Codex off stops Codex quota requests and local task observation. Gemini mode does not infer chat/task activity. Each person configures their own account locally; nothing is shared with the repository author.
 
-### Build the current version
+只用 Codex 无须安装浏览器扩展。只用 Gemini 也无需安装 Codex。右键选择“显示服务”；同时启用时，点击额度旁的名称切换。
+
+## Install
+
+macOS 13+, Apple Silicon, and Apple Command Line Tools / system Python 3 are required. Intel is not verified. The download uses local ad-hoc signing and is not Apple-notarized; if macOS cannot open it, build from the source below rather than disabling system security settings.
+
+1. Unzip the download and copy **Codex Meter.app** to `~/Applications`.
+2. Open the app. Codex is the default service.
+3. For Gemini, follow **[Gemini setup](GEMINI-SETUP.md)** and enable **Gemini App** in the right-click Services menu. The download includes **Setup Gemini.command** and the browser bridge source.
+
+Settings, window position, dark/light theme, Chinese/English controls, three display sizes and the original pixel scenes are preserved. The desktop artwork is based on [Bon Yeung's Claude Meter](UPSTREAM.md); this version no longer connects to Claude Meter. [The separate Claude project](https://github.com/Toritao0723/claude-meter) remains available.
+
+## How Gemini sync works
+
+The Chrome extension reads only percentages and reset times rendered on [Gemini's official Usage page](https://gemini.google.com/usage). It passes those display fields to a local native host on the same Mac. Keep this tab open in Chrome; it reloads every minute. After three minutes without a fresh snapshot, Meter marks the cached quota **Not live**.
+
+This is **Gemini App subscription compute allowance**, not a remaining-token count, Gemini API quota or Antigravity quota. No Antigravity installation, API key, copied cookies or OAuth-token export is needed. The bridge supports the default Google account (`/usage` or `/u/0/usage`); choose the intended account in the browser. Gemini may change its page layout, so future parser updates may be needed. Unsupported reset formats show an unknown countdown.
+
+No chats, account identifiers or credentials are sent to the native host. No quota data is uploaded to GitHub or an author-operated server. The extension uses only Gemini website access, Native Messaging and a one-minute alarm. Uninstall and troubleshooting are documented in the setup guide.
+
+## Build and checks
 
 ```sh
 git clone https://github.com/Toritao0723/codex-meter.git
 cd codex-meter/src
-python3 -m unittest test_bridge.py
+python3 -m unittest discover -p 'test_*.py'
+node --test test_*.cjs
 zsh build.sh
 ```
 
-The build is written to `/private/tmp/codex-meter-build/Codex Meter.app`. Quit the previous meter and copy the app to `~/Applications`. Settings are preserved. Node checks: `node --test test_*.cjs`. Coordination checks: `cat SharedCompanion.swift test_companion.swift > /tmp/meter-coordination-test.swift && swift /tmp/meter-coordination-test.swift`.
+Output: `/private/tmp/codex-meter-build/Codex Meter.app`. Quit the old meter and copy the app into `~/Applications`; your local settings remain. `zsh package.sh` creates the public app and optional Gemini setup bundle with checksums, without user caches or credentials.
 
-Shared coordination is local to your Mac account under `~/Library/Application Support/Tori Meter/companion-v1/`: private files hold current quota/task display snapshots and two limited commands (refresh/open task). No credentials or conversation messages are copied. A process lock permits one visible window; missing or stale peers are removed from the switcher.
+Codex and Gemini access only their own local sources. Provider coordination uses private files under `~/Library/Application Support/Tori Meter/companion-v2/`, independent of Claude Meter. The Gemini display cache and browser bridge live under `~/Library/Application Support/Codex Meter/`.
+
+Source attribution is retained in [UPSTREAM.md](UPSTREAM.md) and [src/UPSTREAM.md](src/UPSTREAM.md). This update does not add or change upstream licensing terms. This is an independent project, not affiliated with OpenAI, Google or Anthropic.
+
+## Earlier versions
+
+Older downloads below do not include Gemini or the Services selector.
 
 ### Earlier downloads
 

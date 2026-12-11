@@ -13,10 +13,10 @@
   }
   window.updateProviderSwitch = data => {
     selected = data.provider || document.documentElement.dataset.provider;
-    available = (data.providers || [selected]).filter(p => p === 'codex' || p === 'claude');
-    const name = selected === 'claude' ? 'Claude' : 'Codex';
+    available = (data.providers || [selected]).filter(p => p === 'codex' || p === 'gemini');
+    const name = selected === 'gemini' ? 'Gemini' : 'Codex';
     const english = (data.language || data.lang) === 'en';
-    const next = selected === 'claude' ? 'Codex' : 'Claude';
+    const next = selected === 'gemini' ? 'Codex' : 'Gemini';
     for (const button of buttons) {
       button.disabled = available.length < 2;
       button.textContent = name + (available.length > 1 ? ' ⇄' : '');

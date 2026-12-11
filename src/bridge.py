@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Read-only Codex account + local task observer. No model requests or credential reads."""
+import gemini as gemini_quota
 import datetime as dt
 import json
 import os
@@ -308,7 +309,10 @@ def find_binary(app_roots=None):
 def main():
     STATE.mkdir(parents=True, exist_ok=True, mode=0o700)
     os.chmod(STATE, 0o700)
+    enabled = set(os.environ.get('CODEX_METER_PROVIDERS', 'codex,gemini').split(','))
     stop, refresh = threading.Event(), threading.Event()
+    gemini_refresh = threading.Event()
+    gemini = gemini_quota.unavailable()
     lock = threading.Lock()
     current = {'windows': [], 'liveAt': None, 'live': False, 'liveProblem': '正在连接 Codex'}
     try:
@@ -358,12 +362,30 @@ def main():
             refresh.wait(retry_delay(failures))
             refresh.clear()
 
+    def poll_gemini():
+        nonlocal gemini
+        while not stop.is_set():
+            try:
+                value = gemini_quota.read_quota()
+            except gemini_quota.QuotaUnavailable as error:
+                with lock:
+                    value = dict(gemini)
+                value.update(live=False, liveProblem=str(error))
+            except Exception:
+                value = gemini_quota.unavailable('打开 Gemini 用量页面以同步额度')
+            with lock:
+                gemini = value
+            gemini_refresh.wait(2)
+            gemini_refresh.clear()
+
     def input_loop():
         for line in sys.stdin:
             if line.strip() == 'refresh':
                 refresh.set()
+                gemini_refresh.set()
         stop.set()
         refresh.set()
+        gemini_refresh.set()
 
     def shutdown(*_):
         stop.set()
@@ -371,15 +393,19 @@ def main():
 
     signal.signal(signal.SIGTERM, shutdown)
     signal.signal(signal.SIGINT, shutdown)
-    threading.Thread(target=poll_account, daemon=True).start()
+    if 'codex' in enabled:
+        threading.Thread(target=poll_account, daemon=True).start()
+    if 'gemini' in enabled:
+        threading.Thread(target=poll_gemini, daemon=True).start()
     threading.Thread(target=input_loop, daemon=True).start()
-    observer = Observer()
+    observer = Observer() if 'codex' in enabled else None
     try:
         while not stop.is_set():
-            tasks, events = observer.scan()
+            tasks, events = observer.scan() if observer else ([], [])
             with lock:
                 payload = dict(current)
-            payload.update(now=time.time() * 1000, tasks=tasks, events=events, taskProblem=observer.problem)
+                payload["gemini"] = dict(gemini)
+            payload.update(now=time.time() * 1000, tasks=tasks, events=events, taskProblem=observer.problem if observer else '')
             print(json.dumps(payload, ensure_ascii=False), flush=True)
             stop.wait(2)
     except BrokenPipeError:
