@@ -16,7 +16,9 @@ p=pathlib.Path.cwd()
 PY
   EXTRA=(-vfsoverlay .build/overlay.yaml)
 fi
-swiftc -O -swift-version 5 "${EXTRA[@]}" -module-cache-path .build/cache .build/main.swift -o "$APP/Contents/MacOS/CodexMeter" -framework Cocoa -framework WebKit -framework ServiceManagement -framework UserNotifications
+# Do not inherit the build machine's macOS version: the public Apple Silicon
+# download promises support for macOS 13 and later.
+swiftc -O -swift-version 5 -target arm64-apple-macosx13.0 "${EXTRA[@]}" -module-cache-path .build/cache .build/main.swift -o "$APP/Contents/MacOS/CodexMeter" -framework Cocoa -framework WebKit -framework ServiceManagement -framework UserNotifications
 cp -R ui "$APP/Contents/Resources/"
 cp bridge.py gemini.py gemini_host.py "$APP/Contents/Resources/"
 cat > "$APP/Contents/Info.plist" <<'PLIST'
@@ -27,8 +29,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>CFBundleIdentifier</key><string>local.tori.codex-meter</string>
 <key>CFBundleExecutable</key><string>CodexMeter</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.7.0</string>
-<key>CFBundleVersion</key><string>16</string>
+<key>CFBundleShortVersionString</key><string>1.7.1</string>
+<key>CFBundleVersion</key><string>17</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>

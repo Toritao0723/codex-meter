@@ -1,0 +1,61 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const sandbox = { window: { devicePixelRatio: 1 } };
+vm.runInNewContext(fs.readFileSync(require.resolve('./ui/celebration.js'), 'utf8'), sandbox);
+vm.runInNewContext(fs.readFileSync(require.resolve('./ui/pet.js'), 'utf8'), sandbox);
+
+function recordingContext() {
+  const events = [];
+  let depth = 0;
+  const gradient = { addColorStop(...args) { events.push(['stop', ...args]); } };
+  const context = new Proxy({}, {
+    get(_, name) {
+      if (name === 'events') return events;
+      if (name === 'depth') return depth;
+      if (name === 'createRadialGradient') return (...args) => { events.push([name, ...args]); return gradient; };
+      return (...args) => {
+        if (name === 'save') depth++;
+        if (name === 'restore') depth--;
+        events.push([name, ...args]);
+      };
+    },
+    set(_, name, value) {
+      events.push([name, value === gradient ? 'gradient' : value]);
+      return true;
+    },
+  });
+  return context;
+}
+
+test('Reduce Motion keeps the entire celebration static at every panel size', () => {
+  for (const [width, height] of [[316, 104], [110, 68], [124, 68]]) {
+    const first = recordingContext(), later = recordingContext();
+    sandbox.window.CosmicCelebration.draw(first, { width, height, time: 0, reduced: true });
+    sandbox.window.CosmicCelebration.draw(later, { width, height, time: 9750, reduced: true });
+    assert.deepEqual(first.events, later.events);
+    assert.equal(first.depth, 0);
+    assert.equal(later.depth, 0);
+  }
+});
+
+test('the celebration moves when motion is enabled', () => {
+  const first = recordingContext(), later = recordingContext();
+  sandbox.window.CosmicCelebration.draw(first, { width:316, height:104, time:0, reduced:false });
+  sandbox.window.CosmicCelebration.draw(later, { width:316, height:104, time:900, reduced:false });
+  assert.notDeepEqual(first.events, later.events);
+});
+
+test('only a completed turn invokes the seasonal scene', () => {
+  let calls = 0, args;
+  sandbox.window.CosmicCelebration = { draw(_ctx, options) { calls++; args = options; } };
+  const ctx = { setTransform() {}, clearRect() {}, translate() {}, scale() {}, fillRect() {} };
+  const canvas = { width:48, height:26, clientWidth:48, clientHeight:26, getContext:() => ctx };
+  assert.equal(sandbox.window.CrabPet.draw(canvas, { state:'done', time:123, reduced:true }), 'done');
+  assert.equal(calls, 1);
+  assert.equal(args.reduced, true);
+  assert.equal(sandbox.window.CrabPet.draw(canvas, { state:'working', time:123 }), 'typing');
+  assert.equal(calls, 1);
+});

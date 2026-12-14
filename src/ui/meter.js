@@ -15,6 +15,7 @@
   let language = "zh";
   const t = text => language === "en" ? (words[text] || text.replace(/^(\d+) 分钟额度$/, "$1-minute quota")) : text;
   const locale = () => language === "en" ? "en-US" : "zh-CN";
+  words['完成啦，星际撒花！'] = 'A cosmic celebration!';
   const TICK = 150;
   const S = { d: null, colors: {}, sized: false, sceneOffset: 0 };
   const tasks = new window.TaskNavigation();

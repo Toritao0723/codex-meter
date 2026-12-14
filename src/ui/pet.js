@@ -2,7 +2,7 @@
 // Local Codex adaptation: activity scenes, props, and shared animation renderer.
 (() => {
   const busy = ['typing', 'cooking', 'tennis', 'photo', 'flight'];
-  const titles = { typing:'小螃蟹在打电脑', cooking:'小螃蟹在做饭', tennis:'小螃蟹在打网球', photo:'小螃蟹举起相机拍照', flight:'小螃蟹开飞机', music:'听听歌，等你回来', done:'完成啦，撒花！', pause:'小螃蟹休息一下', unknown:'稍候片刻' };
+  const titles = { typing:'小螃蟹在打电脑', cooking:'小螃蟹在做饭', tennis:'小螃蟹在打网球', photo:'小螃蟹举起相机拍照', flight:'小螃蟹开飞机', music:'听听歌，等你回来', done:'完成啦，星际撒花！', pause:'小螃蟹休息一下', unknown:'稍候片刻' };
   const body = ['.OOOOOOOOO.', '.OOKOOOKOO.', 'OOOKOOOKOOO', '.OOOOOOOOO.', '.OOOOOOOOO.', '.O.O...O.O.'];
   const relaxed = ['.OOOOOOOOO.', '.OOOOOOOOO.', 'OOKKOOOKKOO', '.OOOOOOOOO.', '.OOOOOOOOO.', '.O.O...O.O.'];
   const cheer = ['O.OOOOOOO.O', 'OOOKOOOKOOO', '.OOKOOOKOO.', '.OOOOOOOOO.', '.OOOOOOOOO.', '..O.O.O.O..'];
@@ -30,6 +30,12 @@
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
+    // The seasonal scene replaces only a successfully completed Codex turn.
+    // If its optional renderer is unavailable, retain the original confetti scene.
+    if (scene === 'done' && window.CosmicCelebration) {
+      window.CosmicCelebration.draw(ctx, { width, height, time, reduced });
+      return scene;
+    }
     window.CrabTexture?.draw(ctx, canvas, { width, height, dpr, scene, theme:options.theme, time, reduced });
     const cell = Math.max(1, Math.floor(Math.min(width / 48, height / 26) * 2) / 2);
     ctx.translate(Math.round((width - 48 * cell) / 2), Math.round((height - 26 * cell) / 2));

@@ -15,7 +15,7 @@ The displayed allowance belongs to **Gemini App Pro/Ultra**, not Gemini API or A
 
 ## Install the optional bridge / 安装可选连接
 
-1. Download and unzip the [current app bundle](https://github.com/Toritao0723/codex-meter/raw/refs/heads/main/downloads/v1.7.0/Codex-Gemini-Meter-macOS-arm64.zip). Copy **Codex Meter.app** to `~/Applications` and open it.
+1. Download and unzip the [current app bundle](https://github.com/Toritao0723/codex-meter/raw/refs/heads/main/downloads/v1.7.1/Codex-Gemini-Meter-macOS-arm64.zip). Copy **Codex Meter.app** to `~/Applications` and open it.
 2. In the unzipped folder, double-click **Setup Gemini.command**. Read the output; this installs a local Native Messaging host and copies the extension to your own Library folder. If running from a source checkout, use `python3 src/install-gemini-bridge.py` instead.
 3. In Chrome, enter `chrome://extensions` in the address bar. Enable **Developer mode**, click **Load unpacked**, and select:
 
@@ -47,7 +47,7 @@ This is a webpage display adapter, not an official Google quota API. If Google c
 
 ## Troubleshooting / 排错
 
-**No Gemini option?** Check you installed v1.7.0, then use the right-click Services menu.
+**No Gemini option?** Check you installed v1.7.0 or later, then use the right-click Services menu.
 
 **Shows `--` or Disconnected?** Confirm the extension is enabled, run Setup Gemini again if needed, then refresh the signed-in Usage page. After reloading the extension, also reload the Usage page. Check the extension's toolbar title: `connected` means the native host accepted the latest snapshot. Other account routes or missing quota sections cannot be synced.
 

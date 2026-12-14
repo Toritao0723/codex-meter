@@ -2,7 +2,15 @@
 
 A floating macOS pixel companion for **Codex**, **Gemini App**, or both. Choose your services, see remaining quota and reset times, and keep the crab on your desktop.
 
-**[Download v1.7.0 for Apple Silicon](downloads/v1.7.0/Codex-Gemini-Meter-macOS-arm64.zip)** · **[中文 / English setup](GEMINI-SETUP.md)** · [SHA-256](downloads/v1.7.0/SHA256SUMS.txt)
+**[Download v1.7.1 Christmas edition for Apple Silicon](downloads/v1.7.1/Codex-Gemini-Meter-macOS-arm64.zip)** · **[中文 / English setup](GEMINI-SETUP.md)** · [SHA-256](downloads/v1.7.1/SHA256SUMS.txt)
+
+### Christmas celebration / 圣诞特别版
+
+![A close-up of the cosmic Christmas tree and crab celebration](media/christmas-celebration.gif)
+
+When a Codex response turn finishes, a little solar-system Christmas tree lights up above the crab and its confetti. The sun, planets and stars appear in all three panel sizes; macOS Reduce Motion keeps the scene still. Gemini App quota viewing does not detect Gemini task completion.
+
+Codex 本轮回复完成时，小螃蟹会在星际圣诞树下撒花。树顶是太阳，行星和星尘组成树身；完整、紧凑和小螃蟹模式都能看到。开启 macOS「减少动态效果」时显示静态画面。Gemini App 模式显示用量，不检测 Gemini 任务完成状态。
 
 ![Seven scenes, one companion](scene-overview.png)
 
@@ -102,7 +110,7 @@ White `codex` identity in all sizes, aligned compact-panel labels, improved artw
 
 Previous v1.5.1 archives and checksums are retained.
 
-## Seven matching scenes
+## Seven matching scenes in v1.5.2
 
 | Deep work | Cooking ideas | In the flow |
 |---|---|---|
