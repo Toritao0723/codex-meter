@@ -8,6 +8,10 @@ A floating macOS pixel companion for **Codex**, **Gemini App**, or both. Choose 
 
 ![A close-up of the cosmic Christmas tree and crab celebration](media/christmas-celebration.gif)
 
+Full panel with demo data / 完整面板示意（演示数据）：
+
+<img src="media/christmas-panel.png" alt="Codex Meter's Christmas celebration with an orbiting solar-system tree and a crab throwing colorful confetti" width="352">
+
 When a Codex response turn finishes, planets orbit a starry Christmas tree over a Tori Patterns cosmic character landscape as the crab cheers beside it and throws confetti. The scene appears in all three panel sizes; macOS Reduce Motion keeps it still. Gemini App quota viewing does not detect Gemini task completion.
 
 Codex 本轮回复完成时，小螃蟹会在星际圣诞树旁欢呼撒花。树顶是太阳，行星沿树身轨道旋转，背景是用 Tori Patterns 字符绘出的星体和月面；完整、紧凑和小螃蟹模式都能看到。开启 macOS「减少动态效果」时显示静态画面。Gemini App 模式显示用量，不检测 Gemini 任务完成状态。
