@@ -99,20 +99,48 @@
       dot(ctx, star.x * width, star.y * height, star.size * Math.max(.55, height / 120), '#dbeaff', shimmer);
     }
 
-    // A fixed-height scene fits the full, compact and pet-only panel sizes.
+    // Leave room on the right for a crab at the same scale as the other scenes.
     const scale = Math.min(height / 120, width / 135);
-    ctx.translate(width / 2, (height - 120 * scale) / 2);
+    const cell = Math.max(1, Math.floor(Math.min(width / 48, height / 26) * 2) / 2);
+    const gap = Math.max(3, cell * 1.4);
+    const treeX = Math.min(width * .42, width - 44 * scale - 11 * cell - gap - 3);
+    ctx.save();
+    ctx.translate(treeX, (height - 120 * scale) / 2);
     ctx.scale(scale, scale);
     glow(ctx, 0, 55, 58, 'rgba(51,94,147,.20)');
 
-    // The luminous cone is made of stars; ribbons spiral from the sun to the base.
+    // Each ornament travels on a shallow ellipse around the tree. Planets on
+    // the far side are drawn first; those on the near side cross its star dust.
+    const orbits = [
+      { y:27, width:7, radius:2.5, kind:'mercury', phase:-1.0, speed:.75 },
+      { y:34, width:12, radius:3.5, kind:'mars', phase:1.2, speed:.68 },
+      { y:46, width:16, radius:4.8, kind:'earth', phase:-1.2, speed:.60 },
+      { y:53, width:22, radius:3.6, kind:'mars', phase:1.3, speed:.57 },
+      { y:64, width:26, radius:6.1, kind:'jupiter', phase:0, speed:.52 },
+      { y:77, width:28, radius:5.1, kind:'saturn', phase:-1.2, speed:.48, ring:true },
+      { y:79, width:30, radius:4.6, kind:'neptune', phase:1.1, speed:.44, ring:true },
+      { y:89, width:35, radius:4.2, kind:'ice', phase:-.3, speed:.40 },
+    ].map(o => {
+      const angle = o.phase + seconds * o.speed;
+      return { ...o, x:Math.sin(angle) * o.width, posY:o.y + Math.cos(angle) * o.width * .12, near:Math.cos(angle) >= 0 };
+    });
+    ctx.strokeStyle = 'rgba(171,207,255,.13)'; ctx.lineWidth = .45;
+    for (const o of orbits) {
+      ctx.beginPath(); ctx.ellipse(0, o.y, o.width, Math.max(1, o.width * .12), 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    const planets = near => {
+      for (const o of orbits) if (o.near === near) planet(ctx, o.x, o.posY, o.radius, o.kind, o.ring);
+    };
+    planets(false);
+
+    // The luminous cone is made of stars; its ribbons rotate slowly around it.
     for (const p of dust) {
       const alpha = reduced ? .65 : .36 + .3 * (1 + Math.sin(seconds * 1.5 + p.phase));
       dot(ctx, p.x, p.y, p.r, p.color, alpha);
     }
     for (let i = 0; i < 270; i++) {
       const t = i / 269;
-      const angle = t * Math.PI * 7.3 + .7;
+      const angle = t * Math.PI * 7.3 + .7 + seconds * .25;
       const x = Math.sin(angle) * (3 + t * 38);
       const y = 18 + t * 75 + Math.cos(angle) * (1 + t * 3);
       const pulse = reduced ? .8 : .55 + .3 * (.5 + .5 * Math.sin(seconds * 2 + i * .15));
@@ -123,15 +151,8 @@
       ctx.beginPath(); ctx.ellipse(0, 95 + n * 3, 43 + n * 7, 5 + n * 2, -.025, 0, Math.PI * 2); ctx.stroke();
     }
 
-    // Orbiting ornaments, with a few distinct surfaces and Saturn's ring.
-    planet(ctx, -6, 27, 2.5, 'mercury');
-    planet(ctx, 11, 34, 3.5, 'mars');
-    planet(ctx, -15, 46, 4.8, 'earth');
-    planet(ctx, 21, 53, 3.6, 'mars');
-    planet(ctx, 0, 64, 6.1, 'jupiter');
-    planet(ctx, -26, 77, 5.1, 'saturn', true);
-    planet(ctx, 27, 79, 4.6, 'neptune', true);
-    planet(ctx, -10, 89, 4.2, 'ice');
+    // Different surfaces and Saturn's ring stay visible as the planets orbit.
+    planets(true);
 
     // The reference's warm sun crowns the tree.
     glow(ctx, 0, 9, 12, 'rgba(255,154,34,.48)');
@@ -148,10 +169,12 @@
     ctx.strokeStyle = 'rgba(142,190,255,.55)'; ctx.lineWidth = .9;
     ctx.beginPath(); ctx.moveTo(-34, 35); ctx.lineTo(-23, 42); ctx.stroke();
     dot(ctx, -34, 35, 1, '#e9faff');
+    ctx.restore();
 
-    // Bon's cheerful pixel crab throws small pieces of confetti under the tree.
-    const hop = reduced ? 0 : Math.sin(seconds * 4) > .45 ? 1 : 0;
-    const unit = 1.8, left = -5.5 * unit, top = 105 - hop;
+    // Bon's cheering crab is raised beside the tree, using the same sprite
+    // cell size as the working scenes. Its confetti arcs from the raised claws.
+    const hop = reduced ? 0 : Math.sin(seconds * 4) > .45 ? cell * .45 : 0;
+    const unit = cell, left = treeX + 44 * scale + gap, top = height * .62 - hop;
     for (let y = 0; y < crab.length; y++) for (let x = 0; x < crab[y].length; x++) {
       const pixel = crab[y][x];
       if (pixel !== '.') {
@@ -160,13 +183,14 @@
       }
     }
     const colors = ['#f5cb7f', '#a5dfca', '#f4a9bc', '#a5d4ff', '#cbb8ff'];
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 16; i++) {
       const t = reduced ? random(i + 300) : fract(seconds * .24 + random(i + 300));
       const side = i % 2 ? 1 : -1;
-      const x = side * (9 + t * (18 + random(i + 400) * 16));
-      const y = 108 - Math.sin(t * Math.PI) * (8 + random(i + 500) * 11);
+      const origin = side > 0 ? left + 10 * unit : left + unit;
+      const x = origin + side * t * (1 + random(i + 400) * 2.5) * unit;
+      const y = top - Math.sin(t * Math.PI) * (1 + random(i + 500) * 2) * unit;
       ctx.fillStyle = colors[i % colors.length];
-      ctx.fillRect(x, y, i % 3 ? 1.1 : 1.8, i % 4 ? 1.1 : 2.2);
+      ctx.fillRect(x, y, unit * (i % 3 ? .3 : .45), unit * (i % 4 ? .3 : .6));
     }
     ctx.restore();
   }

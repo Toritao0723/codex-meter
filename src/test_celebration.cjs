@@ -48,6 +48,37 @@ test('the celebration moves when motion is enabled', () => {
   assert.notDeepEqual(first.events, later.events);
 });
 
+test('planet positions change as they orbit the tree', () => {
+  const first = recordingContext(), later = recordingContext();
+  sandbox.window.CosmicCelebration.draw(first, { width:316, height:104, time:0, reduced:false });
+  sandbox.window.CosmicCelebration.draw(later, { width:316, height:104, time:1200, reduced:false });
+  const positions = ctx => ctx.events
+    .filter(event => event[0] === 'createRadialGradient')
+    .map(event => [event[1], event[2], event[4], event[5]]);
+  assert.notDeepEqual(positions(first), positions(later));
+});
+
+test('the crab stays fully visible at the regular scene scale in every panel size', () => {
+  for (const [width, height] of [[316, 104], [110, 68], [124, 68]]) {
+    const context = recordingContext();
+    sandbox.window.CosmicCelebration.draw(context, { width, height, time:0, reduced:true });
+    let fillStyle;
+    const pixels = [];
+    for (const [operation, ...args] of context.events) {
+      if (operation === 'fillStyle') fillStyle = args[0];
+      if (operation === 'fillRect' && fillStyle === '#D97757') pixels.push(args);
+    }
+    assert.ok(pixels.length > 0);
+    const left = Math.min(...pixels.map(p => p[0]));
+    const right = Math.max(...pixels.map(p => p[0] + p[2]));
+    const top = Math.min(...pixels.map(p => p[1]));
+    const bottom = Math.max(...pixels.map(p => p[1] + p[3]));
+    const ordinaryCell = Math.max(1, Math.floor(Math.min(width / 48, height / 26) * 2) / 2);
+    assert.equal(right - left, 11 * ordinaryCell);
+    assert.ok(left > width / 2 && right <= width && top >= 0 && bottom <= height);
+  }
+});
+
 test('only a completed turn invokes the seasonal scene', () => {
   let calls = 0, args;
   sandbox.window.CosmicCelebration = { draw(_ctx, options) { calls++; args = options; } };

@@ -8,7 +8,7 @@ node --test test_*.cjs
 zsh build.sh
 ```
 
-`zsh package.sh` builds the macOS Apple Silicon app and writes a public ZIP plus SHA-256 checksum to `../downloads/v1.7.1/`. Only app resources, bridge source, the optional setup command and instructions enter the ZIP. Personal quota files, local settings, `.build`, old apps and credentials are excluded.
+`zsh package.sh` builds the macOS Apple Silicon app and writes a public ZIP plus SHA-256 checksum to `../downloads/v1.7.2/`. Only app resources, bridge source, the optional setup command and instructions enter the ZIP. Personal quota files, local settings, `.build`, old apps and credentials are excluded.
 
 The meter's **Services** menu supports Codex only, Gemini only and both. `bridge.py` receives `CODEX_METER_PROVIDERS` from the app to start only selected observers. `gemini.py` reads validated display snapshots; `gemini_host.py` is the narrowly scoped Native Messaging writer; `gemini-extension/` contains the readable browser extension source.
 

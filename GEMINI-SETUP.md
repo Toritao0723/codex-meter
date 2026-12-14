@@ -15,7 +15,7 @@ The displayed allowance belongs to **Gemini App Pro/Ultra**, not Gemini API or A
 
 ## Install the optional bridge / 安装可选连接
 
-1. Download and unzip the [current app bundle](https://github.com/Toritao0723/codex-meter/raw/refs/heads/main/downloads/v1.7.1/Codex-Gemini-Meter-macOS-arm64.zip). Copy **Codex Meter.app** to `~/Applications` and open it.
+1. Download and unzip the [current app bundle](https://github.com/Toritao0723/codex-meter/raw/refs/heads/main/downloads/v1.7.2/Codex-Gemini-Meter-macOS-arm64.zip). Copy **Codex Meter.app** to `~/Applications` and open it.
 2. In the unzipped folder, double-click **Setup Gemini.command**. Read the output; this installs a local Native Messaging host and copies the extension to your own Library folder. If running from a source checkout, use `python3 src/install-gemini-bridge.py` instead.
 3. In Chrome, enter `chrome://extensions` in the address bar. Enable **Developer mode**, click **Load unpacked**, and select:
 
