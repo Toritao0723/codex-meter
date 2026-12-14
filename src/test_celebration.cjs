@@ -58,6 +58,18 @@ test('planet positions change as they orbit the tree', () => {
   assert.notDeepEqual(positions(first), positions(later));
 });
 
+test('the celebration reuses the shared character landscape when available', () => {
+  const context = recordingContext(), canvas = {};
+  let received;
+  sandbox.window.CrabTexture = { draw(_ctx, target, options) { received = {target, options}; } };
+  sandbox.window.CosmicCelebration.draw(context, { canvas, width:316, height:104, dpr:2, time:500, reduced:true });
+  assert.equal(received.target, canvas);
+  assert.equal(received.options.scene, 'done');
+  assert.equal(received.options.reduced, true);
+  assert.equal(received.options.dpr, 2);
+  delete sandbox.window.CrabTexture;
+});
+
 test('the crab stays fully visible at the regular scene scale in every panel size', () => {
   for (const [width, height] of [[316, 104], [110, 68], [124, 68]]) {
     const context = recordingContext();

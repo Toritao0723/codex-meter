@@ -89,11 +89,19 @@
     dot(ctx, x - radius * .34, y - radius * .42, Math.max(.3, radius * .13), '#fff', .72);
   }
 
-  function draw(ctx, { width, height, time, reduced }) {
+  function draw(ctx, { canvas, width, height, dpr = 1, time, reduced }) {
     const seconds = reduced ? 0 : time / 1000;
     ctx.save();
     ctx.fillStyle = '#060a18';
     ctx.fillRect(0, 0, width, height);
+    // Reuse the same Tori Patterns sampler as the other scenes for a softer
+    // cosmic character landscape behind the tree and original crab.
+    if (canvas && window.CrabTexture) {
+      ctx.save();
+      ctx.globalAlpha = .64;
+      window.CrabTexture.draw(ctx, canvas, { width, height, dpr, scene:'done', theme:'dark', time, reduced });
+      ctx.restore();
+    }
     for (const star of stars) {
       const shimmer = reduced ? .55 : .35 + .25 * (1 + Math.sin(seconds * 1.2 + star.phase));
       dot(ctx, star.x * width, star.y * height, star.size * Math.max(.55, height / 120), '#dbeaff', shimmer);

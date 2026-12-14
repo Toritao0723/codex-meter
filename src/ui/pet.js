@@ -33,7 +33,7 @@
     // The seasonal scene replaces only a successfully completed Codex turn.
     // If its optional renderer is unavailable, retain the original confetti scene.
     if (scene === 'done' && window.CosmicCelebration) {
-      window.CosmicCelebration.draw(ctx, { width, height, time, reduced });
+      window.CosmicCelebration.draw(ctx, { canvas, width, height, dpr, time, reduced });
       return scene;
     }
     window.CrabTexture?.draw(ctx, canvas, { width, height, dpr, scene, theme:options.theme, time, reduced });

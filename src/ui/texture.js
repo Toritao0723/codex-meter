@@ -9,15 +9,47 @@
     photo:   {kind:'dunes', phase:.3, trees:0, ink:'#ddd0b6', light:'#695640', speed:.13},
     flight:  {kind:'peaks', phase:0, trees:13, ink:'#d6d4c9', light:'#485158', speed:1},
     music:   {kind:'hills', phase:.6, trees:9, ink:'#c5d0df', light:'#485a70', speed:.05, moon:true, lake:true},
-    done:    {kind:'meadow', phase:.1, trees:8, ink:'#d8cdbd', light:'#655743', speed:.10},
+    done:    {kind:'cosmos', phase:0, trees:0, ink:'#c8d5e8', light:'#52627a', speed:.035},
     pause:   {kind:'hills', phase:.6, trees:9, ink:'#c5d0df', light:'#485a70', speed:.05, moon:true, lake:true},
   };
   const fract = x => x-Math.floor(x);
   const hash = n => fract(Math.sin(n*127.1+31.7)*43758.5453);
   const triangle = x => 1-Math.abs(2*fract(x)-1);
+  function cosmicSource(c,g,width,height,near) {
+    if (near) {
+      // A low, cratered lunar horizon becomes the familiar character field.
+      const surface=g.createLinearGradient(0,height*.68,0,height);
+      surface.addColorStop(0,'#a5a5a5');surface.addColorStop(1,'#292929');
+      g.fillStyle=surface;g.beginPath();g.moveTo(0,height);
+      g.lineTo(0,height*.84);g.bezierCurveTo(width*.14,height*.66,width*.25,height*.78,width*.40,height*.86);
+      g.bezierCurveTo(width*.58,height*.94,width*.77,height*.68,width,height*.79);
+      g.lineTo(width,height);g.closePath();g.fill();
+      g.strokeStyle='#d0d0d0';g.lineWidth=Math.max(2,height*.012);
+      for(let i=0;i<7;i++) {
+        const x=width*(.06+i*.15),y=height*(.86+.09*hash(i+20));
+        g.beginPath();g.ellipse(x,y,width*(.018+.015*hash(i+30)),height*.025,0,0,Math.PI*2);g.stroke();
+      }
+    } else {
+      // A distant ringed planet and constellations are sampled into diagonal glyphs.
+      const x=width*.83,y=height*.31,r=height*.17;
+      const planet=g.createRadialGradient(x-r*.4,y-r*.4,1,x,y,r);
+      planet.addColorStop(0,'#b4b4b4');planet.addColorStop(1,'#242424');
+      g.fillStyle=planet;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
+      g.save();g.translate(x,y);g.rotate(-.24);g.strokeStyle='#b5b5b5';g.lineWidth=Math.max(3,height*.018);
+      g.beginPath();g.ellipse(0,0,r*1.8,r*.4,0,0,Math.PI*2);g.stroke();g.restore();
+      g.strokeStyle='#777';g.lineWidth=Math.max(2,height*.009);
+      for(const group of [[.05,.23],[.13,.12],[.22,.28],[.30,.17]]) {
+        g.beginPath();g.arc(width*group[0],height*group[1],Math.max(3,height*.014),0,Math.PI*2);g.stroke();
+      }
+      g.beginPath();g.moveTo(width*.05,height*.23);g.lineTo(width*.13,height*.12);
+      g.lineTo(width*.22,height*.28);g.lineTo(width*.30,height*.17);g.stroke();
+    }
+    return c;
+  }
   function source(width,height,near,preset) {
     const c=document.createElement('canvas'); c.width=width; c.height=height;
     const g=c.getContext('2d'); g.fillStyle='#000'; g.fillRect(0,0,width,height);
+    if(preset.kind==='cosmos') return cosmicSource(c,g,width,height,near);
     const ridge = u => {
       const x=u+preset.phase;
       if(preset.kind==='peaks') return height*(near
