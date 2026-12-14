@@ -2,7 +2,7 @@
 
 A floating macOS pixel companion for **Codex**, **Gemini App**, or both. Choose your services, see remaining quota and reset times, and keep the crab on your desktop.
 
-**[Download v1.7.3 Christmas edition for Apple Silicon](downloads/v1.7.3/Codex-Gemini-Meter-macOS-arm64.zip)** · **[中文 / English setup](GEMINI-SETUP.md)** · [SHA-256](downloads/v1.7.3/SHA256SUMS.txt)
+**[Download v1.7.4 Christmas edition for Apple Silicon](downloads/v1.7.4/Codex-Gemini-Meter-macOS-arm64.zip)** · **[中文 / English setup](GEMINI-SETUP.md)** · [SHA-256](downloads/v1.7.4/SHA256SUMS.txt)
 
 ### Christmas celebration / 圣诞特别版
 

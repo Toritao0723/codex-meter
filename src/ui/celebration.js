@@ -17,6 +17,7 @@
     x: random(i + 5001), y: random(i + 6001),
     size: .35 + random(i + 7001) * .65, phase: random(i + 8001) * 6,
   }));
+  const confettiColors = ['#ffd078', '#8ee5c2', '#ff9fbb', '#91cfff', '#d0b5ff', '#ffb67e'];
   const crab = [
     'O.OOOOOOO.O', 'OOOKOOOKOOO', '.OOKOOOKOO.',
     '.OOOOOOOOO.', '.OOOOOOOOO.', '..O.O.O.O..',
@@ -107,6 +108,18 @@
       dot(ctx, star.x * width, star.y * height, star.size * Math.max(.55, height / 120), '#dbeaff', shimmer);
     }
 
+    // A gentle shower fills the scene behind the tree and the crab.
+    for (let i = 0; i < 26; i++) {
+      const x = width * (.025 + .95 * random(i + 10001));
+      const fall = reduced ? random(i + 11001) : fract(seconds * (.10 + random(i + 12001) * .07) + random(i + 11001));
+      const y = height * (.06 + fall * .78);
+      const size = Math.max(1.2, Math.min(width / 110, height / 68) * (i % 3 ? 1.35 : 1.8));
+      ctx.fillStyle = confettiColors[i % confettiColors.length];
+      ctx.globalAlpha = .8;
+      ctx.fillRect(x, y, size * (i % 3 ? 1 : 1.4), size * (i % 4 ? 1 : 1.7));
+    }
+    ctx.globalAlpha = 1;
+
     // Leave room on the right for a crab at the same scale as the other scenes.
     const scale = Math.min(height / 120, width / 135);
     const cell = Math.max(1, Math.floor(Math.min(width / 48, height / 26) * 2) / 2);
@@ -190,15 +203,14 @@
         ctx.fillRect(left + x * unit, top + y * unit, unit, unit);
       }
     }
-    const colors = ['#f5cb7f', '#a5dfca', '#f4a9bc', '#a5d4ff', '#cbb8ff'];
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 40; i++) {
       const t = reduced ? random(i + 300) : fract(seconds * .24 + random(i + 300));
       const side = i % 2 ? 1 : -1;
       const origin = side > 0 ? left + 10 * unit : left + unit;
-      const x = origin + side * t * (1 + random(i + 400) * 2.5) * unit;
-      const y = top - Math.sin(t * Math.PI) * (1 + random(i + 500) * 2) * unit;
-      ctx.fillStyle = colors[i % colors.length];
-      ctx.fillRect(x, y, unit * (i % 3 ? .3 : .45), unit * (i % 4 ? .3 : .6));
+      const x = Math.max(1, Math.min(width - unit * .65, origin + side * t * (2 + random(i + 400) * 4) * unit));
+      const y = Math.max(1, top - (.35 + Math.sin(t * Math.PI) * (1.8 + random(i + 500) * 3.2)) * unit);
+      ctx.fillStyle = confettiColors[i % confettiColors.length];
+      ctx.fillRect(x, y, unit * (i % 3 ? .45 : .65), unit * (i % 4 ? .45 : .8));
     }
     ctx.restore();
   }
