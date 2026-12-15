@@ -244,7 +244,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     func updateActivity() {
         if Date() > celebrateUntil {
             activeCelebration = nil
-            if !celebrations.isEmpty { activeCelebration = celebrations.removeFirst(); celebrateUntil = Date().addingTimeInterval(8) }
+            if !celebrations.isEmpty {
+                let event = celebrations.removeFirst()
+                activeCelebration = event
+                // Completed turns have a longer scene; other alert types keep their existing duration.
+                let duration: TimeInterval = (event["state"] as? String) == "done" ? 18 : 8
+                celebrateUntil = Date().addingTimeInterval(duration)
+            }
         }
         let tasks = Date().timeIntervalSince(lastReceived) < 10 ? lastPayload["tasks"] as? [[String: Any]] ?? [] : []
         let active = tasks.filter { ["working", "waiting"].contains($0["state"] as? String ?? "") }.sorted {

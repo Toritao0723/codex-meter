@@ -70,10 +70,10 @@ test('the celebration reuses the shared character landscape when available', () 
   delete sandbox.window.CrabTexture;
 });
 
-test('the crab stays fully visible at the regular scene scale in every panel size', () => {
-  for (const [width, height] of [[316, 104], [110, 68], [124, 68]]) {
+test('the crab stays fully visible at the regular scene scale while jumping in every panel size', () => {
+  for (const [width, height, time, reduced] of [[316,104,0,true], [316,104,450,false], [110,68,450,false], [124,68,450,false]]) {
     const context = recordingContext();
-    sandbox.window.CosmicCelebration.draw(context, { width, height, time:0, reduced:true });
+    sandbox.window.CosmicCelebration.draw(context, { width, height, time, reduced });
     let fillStyle;
     const pixels = [];
     for (const [operation, ...args] of context.events) {
@@ -89,6 +89,22 @@ test('the crab stays fully visible at the regular scene scale in every panel siz
     assert.equal(right - left, 11 * ordinaryCell);
     assert.ok(left > width / 2 && right <= width && top >= 0 && bottom <= height);
   }
+});
+
+test('the crab jumps repeatedly instead of staying in one position', () => {
+  const topAt = time => {
+    const ctx = recordingContext();
+    sandbox.window.CosmicCelebration.draw(ctx, { width:316, height:104, time, reduced:false });
+    let fillStyle;
+    const crabPixels = [];
+    for (const [operation, ...args] of ctx.events) {
+      if (operation === 'fillStyle') fillStyle = args[0];
+      if (operation === 'fillRect' && fillStyle === '#D97757') crabPixels.push(args);
+    }
+    return Math.min(...crabPixels.map(p => p[1]));
+  };
+  assert.ok(topAt(450) < topAt(0));
+  assert.ok(topAt(1350) < topAt(900));
 });
 
 test('only a completed turn invokes the seasonal scene', () => {

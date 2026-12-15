@@ -108,8 +108,33 @@
       dot(ctx, star.x * width, star.y * height, star.size * Math.max(.55, height / 120), '#dbeaff', shimmer);
     }
 
-    // A gentle shower fills the scene behind the tree and the crab.
-    for (let i = 0; i < 26; i++) {
+    // Small, bounded bursts sit behind the foreground rather than covering the
+    // tree or crab. Their phases are staggered so the sky keeps celebrating.
+    const fireworks = [
+      { x:.10, y:.27, phase:0, color:'#ffd078' },
+      { x:.80, y:.20, phase:.38, color:'#ff9fbb' },
+      { x:.94, y:.40, phase:.73, color:'#91cfff' },
+    ];
+    for (const firework of fireworks) {
+      const progress = reduced ? .55 : fract(seconds / 2.8 + firework.phase);
+      const radius = height * .19 * (.3 + progress * .7);
+      const opacity = reduced ? .55 : .8 * (1 - progress * .65);
+      const centerX = width * firework.x, centerY = height * firework.y;
+      ctx.globalAlpha = opacity;
+      ctx.strokeStyle = firework.color;
+      ctx.lineWidth = Math.max(.7, height / 140);
+      ctx.beginPath();
+      for (let ray = 0; ray < 12; ray++) {
+        const angle = ray * Math.PI / 6 + .16;
+        ctx.moveTo(centerX + Math.cos(angle) * radius * .45, centerY + Math.sin(angle) * radius * .45);
+        ctx.lineTo(centerX + Math.cos(angle) * radius, centerY + Math.sin(angle) * radius);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // A colorful shower fills the scene behind the tree and the crab.
+    for (let i = 0; i < 54; i++) {
       const x = width * (.025 + .95 * random(i + 10001));
       const fall = reduced ? random(i + 11001) : fract(seconds * (.10 + random(i + 12001) * .07) + random(i + 11001));
       const y = height * (.06 + fall * .78);
@@ -194,7 +219,7 @@
 
     // Bon's cheering crab is raised beside the tree, using the same sprite
     // cell size as the working scenes. Its confetti arcs from the raised claws.
-    const hop = reduced ? 0 : Math.sin(seconds * 4) > .45 ? cell * .45 : 0;
+    const hop = reduced ? 0 : (1 - Math.cos(seconds * 7)) * cell * .75;
     const unit = cell, left = treeX + 44 * scale + gap, top = height * .62 - hop;
     for (let y = 0; y < crab.length; y++) for (let x = 0; x < crab[y].length; x++) {
       const pixel = crab[y][x];
@@ -203,8 +228,8 @@
         ctx.fillRect(left + x * unit, top + y * unit, unit, unit);
       }
     }
-    for (let i = 0; i < 40; i++) {
-      const t = reduced ? random(i + 300) : fract(seconds * .24 + random(i + 300));
+    for (let i = 0; i < 64; i++) {
+      const t = reduced ? random(i + 300) : fract(seconds * .32 + random(i + 300));
       const side = i % 2 ? 1 : -1;
       const origin = side > 0 ? left + 10 * unit : left + unit;
       const x = Math.max(1, Math.min(width - unit * .65, origin + side * t * (2 + random(i + 400) * 4) * unit));
