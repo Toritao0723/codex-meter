@@ -10,7 +10,14 @@
   const words = {"每周 Opus 额度":"Weekly Opus limit", "每周 Sonnet 额度":"Weekly Sonnet limit","展开完整面板": "Expand panel", "紧凑模式": "Compact mode", "点击小螃蟹恢复面板；拖动可移动": "Click to expand; drag to move", "进行中每 16 秒换一个忙碌场景，也可以点击切换。等待时听歌，完成时撒花。": "Scenes change every 16 seconds while working. Click to change scenes.", "进行中": "Working", "待回复": "Needs you", "已完成": "Done", "出错": "Error", "已中断": "Interrupted", "额度提醒": "Quota alert", "任务": "Task", "，打开任务": ", open task", "额度未提供": "Quota unavailable", "额度明细": "Quota details", "重置时间未提供": "Reset time unavailable", "已用 --": "Used --", "等待账户数据": "Waiting for account data", "时间未提供": "Time unavailable", "实时": "Live", "待同步": "Not live", "点击刷新": "Click refresh", "任务进行中": "Working", "等待你回复": "Waiting for you", "休息中": "Resting", "本轮已完成": "Turn complete", "任务出错": "Task error", "状态待确认": "Status unknown", "展开额度与任务面板": "Expand quota and tasks", "剩余": "left", "重置倒计时": "Resets in", "立即刷新": "Refresh now", "最小化，只留小螃蟹": "Pet only", "上一个任务": "Previous task", "下一个任务": "Next task", "每周额度": "Weekly quota", "5 小时额度": "5-hour quota", "账户额度": "Account quota", "小螃蟹在打电脑": "Typing away", "小螃蟹在做饭": "Cooking ideas", "小螃蟹在打网球": "Playing tennis", "小螃蟹举起相机拍照": "Taking photos", "小螃蟹开飞机": "Flying high", "听听歌，等你回来": "Music while waiting", "完成啦，撒花！": "Time for confetti!", "小螃蟹休息一下": "Taking a break", "稍候片刻": "One moment"};
   Object.assign(words, {
     "未连接": "Disconnected", "当前用量": "Current usage", "Gemini 额度未连接": "Gemini quota disconnected",
-    "打开 Gemini 用量页面以同步额度": "Open Gemini Usage to sync quota"
+    "打开 Gemini 用量页面以同步额度": "Open Gemini Usage to sync quota",
+    "正在连接 Antigravity": "Connecting to Antigravity",
+    "Antigravity 额度未连接": "Antigravity quota disconnected",
+    "找不到 agy CLI，请先安装 Antigravity CLI": "agy CLI not found; install Antigravity CLI",
+    "Antigravity 登录已失效，请运行 agy login": "Antigravity login expired; run agy login",
+    "Antigravity 额度查询超时，将自动重试": "Antigravity quota timed out; retrying",
+    "Antigravity 额度连接失败，将自动重试": "Antigravity quota failed; retrying",
+    "Antigravity 暂未返回额度，将自动重试": "No Antigravity quota yet; retrying"
   });
   let language = "zh";
   const t = text => language === "en" ? (words[text] || text.replace(/^(\d+) 分钟额度$/, "$1-minute quota")) : text;
@@ -108,7 +115,7 @@
     const used = s.idle ? 0 : s.percentUsed;
     // Round "left" down so it never claims more than you really have.
     $('left').textContent = s.known ? Math.max(0, Math.floor(100 - used)) : '--';
-    $('plan').textContent = t(s.label || (d.provider === 'gemini' ? 'Gemini 额度未连接' : '额度未提供'));
+    $('plan').textContent = t(s.label || (d.provider === 'gemini' ? 'Gemini 额度未连接' : d.provider === 'antigravity' ? 'Antigravity 额度未连接' : '额度未提供'));
     $('plan').title = t(s.label || d.liveProblem || '额度未提供');
 
     card.dataset.mood = mood();
@@ -163,7 +170,7 @@
     const foot = $('foot'), mini = $('miniLive');
     card.dataset.stale = String(!live);
     const ago = ms => language === 'en' ? `${since(ms)} ago` : `${since(ms)}前`;
-    const status = t(live ? '实时' : d.provider === 'gemini' && !last ? '未连接' : '待同步');
+    const status = t(live ? '实时' : (d.provider === 'gemini' || d.provider === 'antigravity') && !last ? '未连接' : '待同步');
     $('quota').title = `${$('left').textContent}% ${t('剩余')} · ${status}${last ? ` · ${ago(last)}` : ''}`;
     for (const el of [foot, mini]) { el.classList.toggle('live', !!live); el.classList.toggle('stale', !live); }
     const detail = last ? ago(last) : t('点击刷新');

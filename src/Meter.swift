@@ -78,8 +78,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     }
     var enabledProviders: [String] {
         let stored = prefs.stringArray(forKey: "enabledProviders")
-        let defaults = FileManager.default.fileExists(atPath: NSHomeDirectory() + "/Library/Application Support/Codex Meter/gemini-usage.json") ? ["codex", "gemini"] : ["codex"]
-        let enabled = (stored ?? defaults).filter { ["codex", "gemini"].contains($0) }
+        var defaults = ["codex"]
+        let fm = FileManager.default
+        if fm.fileExists(atPath: NSHomeDirectory() + "/Library/Application Support/Codex Meter/gemini-usage.json") {
+            defaults.append("gemini")
+        }
+        let hasAgy = [NSHomeDirectory() + "/.local/bin/agy", "/opt/homebrew/bin/agy", "/usr/local/bin/agy"]
+            .contains { fm.isExecutableFile(atPath: $0) }
+            || fm.fileExists(atPath: NSHomeDirectory() + "/Library/Application Support/Codex Meter/antigravity-usage.json")
+        if hasAgy { defaults.append("antigravity") }
+        let enabled = (stored ?? defaults).filter { ["codex", "gemini", "antigravity"].contains($0) }
         return enabled.isEmpty ? ["codex"] : enabled
     }
     var notifications: Bool { prefs.object(forKey: "notifications") == nil || prefs.bool(forKey: "notifications") }
@@ -226,7 +234,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         payload["sceneOffset"] = sceneOffset
         guard let companion else { return }
         let gemini = payload.removeValue(forKey: "gemini") as? [String: Any] ?? [:]
-        let frame = companion.tick(payload, localPayloads: ["gemini": gemini], enabledProviders: enabledProviders)
+        let antigravity = payload.removeValue(forKey: "antigravity") as? [String: Any] ?? [:]
+        let frame = companion.tick(payload, localPayloads: ["gemini": gemini, "antigravity": antigravity], enabledProviders: enabledProviders)
         if !frame.ownsWindow { panel.orderOut(nil); return }
         if !panel.isVisible { panel.orderFrontRegardless() }
         payload = frame.payload
@@ -285,7 +294,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     }
     func handleMessage(_ body: [String: Any], forwarded: Bool = false) {
         guard let type = body["type"] as? String else { return }
-        if companion?.selected == "gemini", type == "openTask" { return }
+        if companion?.selected != "codex", type == "openTask" { return }
         switch type {
         case "provider":
             if let value = body["value"] as? String, enabledProviders.contains(value) { companion?.selected = value; prefs.set(value, forKey: "selectedProvider"); push() }
@@ -321,7 +330,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let menu = NSMenu()
         let services = NSMenuItem(title: language == "en" ? "Services" : "显示服务", action: nil, keyEquivalent: "")
         let choices = NSMenu()
-        for (title, key) in [("Codex", "codex"), ("Gemini App", "gemini")] {
+        for (title, key) in [("Codex", "codex"), ("Gemini App", "gemini"), ("Antigravity", "antigravity")] {
             let choice = item(title, #selector(toggleProvider(_:)))
             choice.representedObject = key
             choice.state = enabledProviders.contains(key) ? .on : .off

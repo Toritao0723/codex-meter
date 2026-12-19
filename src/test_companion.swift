@@ -24,5 +24,10 @@ let geminiOnly = solo.tick(a, localPayloads:["gemini":b], enabledProviders:["gem
 assert(geminiOnly.providers == ["gemini"] && geminiOnly.payload["provider"] as? String == "gemini")
 let codexOnly = solo.tick(a, localPayloads:["gemini":b], enabledProviders:["codex"])
 assert(codexOnly.providers == ["codex"] && codexOnly.payload["provider"] as? String == "codex")
+let c: [String: Any] = ["windows": [["percentUsed": 92]], "taskNav": ["items": []]]
+solo.selected = "antigravity"
+let trio = solo.tick(a, localPayloads:["gemini":b, "antigravity":c], enabledProviders:["codex", "gemini", "antigravity"])
+assert(trio.providers == ["codex", "gemini", "antigravity"] && trio.payload["provider"] as? String == "antigravity")
+assert((trio.payload["windows"] as? [[String: Int]])?.first?["percentUsed"] == 92)
 solo.stop()
-print("PASS: Codex-only, Gemini-only and both configurations")
+print("PASS: Codex-only, Gemini-only, Antigravity and multi-service configurations")

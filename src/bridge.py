@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Read-only Codex account + local task observer. No model requests or credential reads."""
+import antigravity as antigravity_quota
 import gemini as gemini_quota
 import datetime as dt
 import json
@@ -309,10 +310,12 @@ def find_binary(app_roots=None):
 def main():
     STATE.mkdir(parents=True, exist_ok=True, mode=0o700)
     os.chmod(STATE, 0o700)
-    enabled = set(os.environ.get('CODEX_METER_PROVIDERS', 'codex,gemini').split(','))
+    enabled = set(os.environ.get('CODEX_METER_PROVIDERS', 'codex,gemini,antigravity').split(','))
     stop, refresh = threading.Event(), threading.Event()
     gemini_refresh = threading.Event()
+    antigravity_refresh = threading.Event()
     gemini = gemini_quota.unavailable()
+    antigravity = antigravity_quota.load_cached()
     lock = threading.Lock()
     current = {'windows': [], 'liveAt': None, 'live': False, 'liveProblem': '正在连接 Codex'}
     try:
@@ -378,18 +381,49 @@ def main():
             gemini_refresh.wait(2)
             gemini_refresh.clear()
 
+    def poll_antigravity():
+        nonlocal antigravity
+        failures = 0
+        while not stop.is_set():
+            try:
+                value = antigravity_quota.fetch_quota()
+                antigravity_quota.save_cached(value)
+                with lock:
+                    antigravity = value
+                failures = 0
+            except antigravity_quota.QuotaUnavailable as error:
+                failures += 1
+                with lock:
+                    value = dict(antigravity)
+                value.update(live=False, liveProblem=str(error))
+                with lock:
+                    antigravity = value
+            except Exception:
+                failures += 1
+                with lock:
+                    value = dict(antigravity)
+                value.update(live=False, liveProblem='Antigravity 额度连接失败，将自动重试')
+                with lock:
+                    antigravity = value
+            antigravity_refresh.wait(retry_delay(failures))
+            antigravity_refresh.clear()
+
     def input_loop():
         for line in sys.stdin:
             if line.strip() == 'refresh':
                 refresh.set()
                 gemini_refresh.set()
+                antigravity_refresh.set()
         stop.set()
         refresh.set()
         gemini_refresh.set()
+        antigravity_refresh.set()
 
     def shutdown(*_):
         stop.set()
         refresh.set()
+        gemini_refresh.set()
+        antigravity_refresh.set()
 
     signal.signal(signal.SIGTERM, shutdown)
     signal.signal(signal.SIGINT, shutdown)
@@ -397,6 +431,8 @@ def main():
         threading.Thread(target=poll_account, daemon=True).start()
     if 'gemini' in enabled:
         threading.Thread(target=poll_gemini, daemon=True).start()
+    if 'antigravity' in enabled:
+        threading.Thread(target=poll_antigravity, daemon=True).start()
     threading.Thread(target=input_loop, daemon=True).start()
     observer = Observer() if 'codex' in enabled else None
     try:
@@ -405,6 +441,7 @@ def main():
             with lock:
                 payload = dict(current)
                 payload["gemini"] = dict(gemini)
+                payload["antigravity"] = dict(antigravity)
             payload.update(now=time.time() * 1000, tasks=tasks, events=events, taskProblem=observer.problem if observer else '')
             print(json.dumps(payload, ensure_ascii=False), flush=True)
             stop.wait(2)

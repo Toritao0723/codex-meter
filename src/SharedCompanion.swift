@@ -42,15 +42,16 @@ final class SharedCompanion {
         return value
     }
 
-    func tick(_ ownPayload: [String: Any], localPayloads: [String: [String: Any]] = [:], enabledProviders: [String] = ["codex", "gemini"], now: TimeInterval = Date().timeIntervalSince1970) -> CompanionFrame {
+    func tick(_ ownPayload: [String: Any], localPayloads: [String: [String: Any]] = [:], enabledProviders: [String] = ["codex", "gemini", "antigravity"], now: TimeInterval = Date().timeIntervalSince1970) -> CompanionFrame {
         write(["provider": provider, "pid": processID, "session": session, "at": now, "payload": ownPayload], name: provider + ".json")
         if !ownsWindow && lockFD >= 0 { ownsWindow = flock(lockFD, LOCK_EX | LOCK_NB) == 0 }
         // If local coordination is unavailable, retain a usable standalone window.
         if lockFD < 0 { ownsWindow = true }
         var values: [String: [String: Any]] = [provider: ownPayload]
-        // Gemini is queried by this app; never read Claude's snapshots or commands.
+        // Gemini and Antigravity are queried by this app; never read Claude's snapshots or commands.
         if let gemini = localPayloads["gemini"] { values["gemini"] = gemini }
-        let configured = ["codex", "gemini"].filter { enabledProviders.contains($0) && values[$0] != nil }
+        if let antigravity = localPayloads["antigravity"] { values["antigravity"] = antigravity }
+        let configured = ["codex", "gemini", "antigravity"].filter { enabledProviders.contains($0) && values[$0] != nil }
         let providers = configured.isEmpty ? [provider] : configured
         if !providers.contains(selected) { selected = providers[0] }
         var payload = values[selected] ?? ownPayload

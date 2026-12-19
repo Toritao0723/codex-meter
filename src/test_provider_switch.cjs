@@ -15,3 +15,11 @@ assert.equal(buttons[0].textContent,'Gemini');assert.equal(buttons[0].disabled,t
 console.log('PASS: single-source label, two-source switch, correct target, language, return to one source');
 
 window.updateProviderSwitch({provider:'codex',providers:['codex','claude','gemini']});click();assert.equal(sent.at(-1).value,'gemini');
+window.updateProviderSwitch({provider:'codex',providers:['codex','gemini','antigravity']});
+assert.equal(buttons[0].attrs['aria-label'],'切换到 Gemini');click();assert.equal(sent.at(-1).value,'gemini');
+window.updateProviderSwitch({provider:'gemini',providers:['codex','gemini','antigravity'],lang:'en'});
+assert.equal(buttons[0].attrs['aria-label'],'Switch to Antigravity');click();assert.equal(sent.at(-1).value,'antigravity');
+window.updateProviderSwitch({provider:'antigravity',providers:['codex','gemini','antigravity']});
+assert.equal(buttons[0].textContent,'AGY ⇄');assert.equal(sticker.textContent,'ANTIGRAVITY');assert.equal(document.title,'Antigravity Meter');
+assert.equal(buttons[0].attrs['aria-label'],'切换到 Codex');click();assert.equal(sent.at(-1).value,'codex');
+console.log('PASS: three-source switch including Antigravity');

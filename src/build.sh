@@ -20,7 +20,7 @@ fi
 # download promises support for macOS 13 and later.
 swiftc -O -swift-version 5 -target arm64-apple-macosx13.0 "${EXTRA[@]}" -module-cache-path .build/cache .build/main.swift -o "$APP/Contents/MacOS/CodexMeter" -framework Cocoa -framework WebKit -framework ServiceManagement -framework UserNotifications
 cp -R ui "$APP/Contents/Resources/"
-cp bridge.py gemini.py gemini_host.py "$APP/Contents/Resources/"
+cp bridge.py gemini.py gemini_host.py antigravity.py "$APP/Contents/Resources/"
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -29,8 +29,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>CFBundleIdentifier</key><string>local.tori.codex-meter</string>
 <key>CFBundleExecutable</key><string>CodexMeter</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.7.5</string>
-<key>CFBundleVersion</key><string>21</string>
+<key>CFBundleShortVersionString</key><string>1.8.0</string>
+<key>CFBundleVersion</key><string>22</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>

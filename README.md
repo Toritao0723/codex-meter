@@ -1,8 +1,8 @@
-# Codex + Gemini Meter
+# Codex + Gemini + Antigravity Meter
 
-A floating macOS pixel companion for **Codex**, **Gemini App**, or both. Choose your services, see remaining quota and reset times, and keep the crab on your desktop.
+A floating macOS pixel companion for **Codex**, **Gemini App**, **Antigravity (`agy`)**, or any combination. Choose your services, see remaining quota and reset times, and keep the crab on your desktop.
 
-**[Download v1.7.5 Christmas edition for Apple Silicon](downloads/v1.7.5/Codex-Gemini-Meter-macOS-arm64.zip)** · **[中文 / English setup](GEMINI-SETUP.md)** · [SHA-256](downloads/v1.7.5/SHA256SUMS.txt)
+**[Download v1.8.0 for Apple Silicon](downloads/v1.8.0/Codex-Gemini-Meter-macOS-arm64.zip)** · **[中文 / English setup](GEMINI-SETUP.md)** · [SHA-256](downloads/v1.8.0/SHA256SUMS.txt)
 
 ### Christmas celebration / 圣诞特别版
 
@@ -25,12 +25,13 @@ Right-click the meter → **显示服务 / Services**:
 | Selection | What you need | What the meter shows |
 | --- | --- | --- |
 | Codex only (default) | Your own signed-in Codex desktop app or supported bundled CLI | Live account quota, resets and local task activity |
-| Gemini App only | Your own signed-in Gemini Pro/Ultra Usage page + optional Chrome bridge | Current and weekly Gemini App allowance |
-| Both | Both configurations above | Click **Codex ⇄ / Gemini ⇄** to switch; quotas are never added together |
+| Gemini App | Your own signed-in Gemini Pro/Ultra Usage page + optional Chrome bridge | Current and weekly Gemini App allowance |
+| Antigravity | Signed-in Antigravity CLI (`agy login`) — no Chrome extension required | 5-hour and weekly Antigravity Gemini model allowance (`agy usage --json`) |
+| Multiple services | Any combination above | Click **Codex ⇄ / Gemini ⇄ / AGY ⇄** to cycle; quotas are never added together |
 
-At least one service stays enabled. Turning Codex off stops Codex quota requests and local task observation. Gemini mode does not infer chat/task activity. Each person configures their own account locally; nothing is shared with the repository author.
+At least one service stays enabled. Turning Codex off stops Codex quota requests and local task observation. Gemini App and Antigravity modes display quota only and do not infer chat/task activity. Each person configures their own account locally; nothing is shared with the repository author.
 
-只用 Codex 无须安装浏览器扩展。只用 Gemini 也无需安装 Codex。右键选择“显示服务”；同时启用时，点击额度旁的名称切换。
+只用 Codex 无须安装浏览器扩展；使用 Antigravity 只需本地安装并登录 `agy` CLI（无需浏览器扩展）；只用 Gemini App 或 Antigravity 也无需安装 Codex。右键选择“显示服务”；同时启用多项时，点击额度旁的名称切换。
 
 ## Install
 
